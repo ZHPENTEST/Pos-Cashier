@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Skrin Dapur (KDS) - Pastry Espress</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    
+    <style>
+        :root {
+            --pos-bg: #f8f9fa;
+            --pos-card-bg: #ffffff;
+            --pos-accent: #d97706;
+            --pos-border: #e9ecef;
+        }
+
+        body {
+            background-color: var(--pos-bg);
+            color: #212529;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .pos-styled-header {
+            background-color: #212529;
+            border-bottom: 3px solid var(--pos-accent);
+        }
+
+        .order-card {
+            background-color: var(--pos-card-bg);
+            border: 1px solid var(--pos-border);
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+            transition: all 0.2s ease-in-out;
+        }
+
+        .order-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1);
+        }
+
+        .order-card.dine-in { border-top: 5px solid #0d6efd; }
+        .order-card.takeaway { border-top: 5px solid var(--pos-accent); }
+
+        .badge-dine-in {
+            background-color: #e7f1ff;
+            color: #0d6efd;
+            border: 1px solid #b6d4fe;
+        }
+
+        .badge-takeaway {
+            background-color: #fef3c7;
+            color: #92400e;
+            border: 1px solid #fde68a;
+        }
+
+        .item-row {
+            padding: 6px 0;
+            border-bottom: 1px dashed #e9ecef;
+        }
+
+        .item-row:last-child {
+            border-bottom: none;
+        }
+
+        .item-qty {
+            background-color: #0d6efd;
+            color: white;
+            font-weight: bold;
+            border-radius: 6px;
+            padding: 2px 8px;
+            font-size: 0.9rem;
+        }
+
+        .live-dot {
+            height: 9px;
+            width: 9px;
+            background-color: #198754;
+            border-radius: 50%;
+            display: inline-block;
+            box-shadow: 0 0 6px #198754;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(25, 135, 84, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(25, 135, 84, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(25, 135, 84, 0); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <header class="pos-styled-header py-3 px-4 mb-4 text-white shadow-sm">
+        <div class="container-fluid d-flex justify-content-between align-items-center p-0">
+            <div class="d-flex align-items-center gap-3">
+                <h4 class="m-0 fw-bold">
+                    <span style="color: var(--pos-accent);">☕ Pastry Espress</span> | Skrin Dapur (KDS)
+                </h4>
+                <span class="badge bg-dark text-light border border-secondary px-3 py-2 d-flex align-items-center gap-2">
+                    <span class="live-dot"></span> LIVE AUTO-SYNC
+                </span>
+            </div>
+            <div>
+                <a href="/" class="btn btn-outline-light btn-sm px-3 fw-semibold">
+                    <i class="bi bi-shop me-1"></i> Ke Kaunter POS
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Content -->
+    <div class="container-fluid px-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold m-0 text-secondary">
+                <i class="bi bi-fire me-1 text-danger"></i> Pesanan Menunggu Sekian (<span id="order-count" class="text-primary">0</span>)
+            </h5>
+            <small class="text-muted fw-semibold">Kemaskini Terakhir: <span id="last-update">-</span></small>
+        </div>
+
+        <div class="row g-3" id="orders-container">
+            <div class="col-12 text-center py-5">
+                <div class="spinner-border text-primary" role="status"></div>
+                <p class="mt-2 text-muted fw-semibold">Memuatkan pesanan dapur...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function fetchOrders() {
+            try {
+                const response = await fetch('/api/kitchen/orders');
+                const data = await response.json();
+
+                if (data.success) {
+                    renderOrders(data.orders);
+                }
+            } catch (error) {
+                console.error("Ralat mengambil pesanan dapur:", error);
+            }
+        }
+
+        function renderOrders(orders) {
+            const container = document.getElementById('orders-container');
+            document.getElementById('order-count').innerText = orders.length;
+            
+            const now = new Date();
+            document.getElementById('last-update').innerText = now.toLocaleTimeString();
+
+            if (orders.length === 0) {
+                container.innerHTML = `
+                    <div class="col-12 text-center py-5">
+                        <i class="bi bi-check2-circle text-success display-2"></i>
+                        <h4 class="mt-3 fw-bold text-dark">Dapur Cleared!</h4>
+                        <p class="text-muted">Tiada pesanan aktif di dapur buat masa ini.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            let html = '';
+            orders.forEach(order => {
+                const isTakeaway = order.order_type === 'TAKEAWAY';
+                const cardClass = isTakeaway ? 'takeaway' : 'dine-in';
+                const badgeClass = isTakeaway ? 'badge-takeaway' : 'badge-dine-in';
+                const orderLabel = isTakeaway ? 'TAKEAWAY' : 'DINE IN';
+
+                // Bina HTML untuk item pesanan
+                let itemsHtml = '';
+                if (order.items && order.items.length > 0) {
+                    order.items.forEach(item => {
+                        itemsHtml += `
+                            <div class="d-flex justify-content-between align-items-center item-row">
+                                <span class="fw-semibold text-dark">${item.name}</span>
+                                <span class="item-qty">x${item.quantity}</span>
+                            </div>
+                        `;
+                    });
+                } else {
+                    itemsHtml = `<div class="text-muted small">Tiada perincian item.</div>`;
+                }
+
+                html += `
+                    <div class="col-12 col-md-6 col-lg-4 col-xl-3" id="order-card-${order.id}">
+                        <div class="order-card ${cardClass} p-3 h-100 d-flex flex-column justify-content-between">
+                            <div>
+                                <!-- Header Card -->
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <div>
+                                        <h6 class="fw-bold text-dark m-0">${order.order_id}</h6>
+                                        <small class="text-muted"><i class="bi bi-clock me-1"></i>${order.created_at}</small>
+                                    </div>
+                                    <span class="badge ${badgeClass} px-2 py-1 fw-bold">${orderLabel}</span>
+                                </div>
+                                
+                                <hr class="my-2 text-secondary opacity-25">
+
+                                <!-- List Item Makanan -->
+                                <div class="my-3">
+                                    ${itemsHtml}
+                                </div>
+                            </div>
+
+                            <!-- Footer & Action Button -->
+                            <div class="pt-2 border-top">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <small class="text-muted">Pelanggan: <b>${order.customer_phone || 'Tanpa Nombor'}</b></small>
+                                </div>
+                                <button class="btn btn-success w-100 fw-bold py-2 shadow-sm" onclick="completeOrder(${order.id}, this)">
+                                    <i class="bi bi-check-lg me-1"></i> Siap Masak
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+        }
+
+        async function completeOrder(trxId, button) {
+            button.disabled = true;
+            button.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span> Mengemas kini...`;
+
+            try {
+                const res = await fetch(`/api/kitchen/complete/${trxId}`, { method: 'POST' });
+                const data = await res.json();
+
+                if (data.success) {
+                    // Hilangkan kad terus dari skrin
+                    const card = document.getElementById(`order-card-${trxId}`);
+                    if (card) {
+                        card.remove();
+                    }
+                    // Kemaskini jumlah counter
+                    fetchOrders();
+                } else {
+                    alert("Ralat: " + data.message);
+                    button.disabled = false;
+                    button.innerText = "Siap Masak";
+                }
+            } catch (err) {
+                console.error("Ralat kds complete:", err);
+                button.disabled = false;
+                button.innerText = "Siap Masak";
+            }
+        }
+
+        fetchOrders();
+        setInterval(fetchOrders, 5000);
+    </script>
+</body>
+</html>

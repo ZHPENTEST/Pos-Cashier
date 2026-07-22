@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Akses Pentadbir POS</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    
+    <style>
+        body {
+            background-color: #FDFBF7;
+            color: #2C2623;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+        }
+        .card-login {
+            background-color: #FFFFFF;
+            border: 1px solid #EFECE6;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(44, 38, 35, 0.08);
+        }
+        .btn-warm {
+            background-color: #C86D51;
+            border-color: #C86D51;
+            color: #FFFFFF;
+        }
+        .btn-warm:hover {
+            background-color: #B35B40;
+            color: #FFFFFF;
+        }
+        .form-control:focus {
+            border-color: #C86D51;
+            box-shadow: 0 0 0 0.25rem rgba(200, 109, 81, 0.2);
+        }
+    </style>
+</head>
+<body class="d-flex align-items-center min-vh-100 py-5">
+    <div class="container" style="max-width: 420px;">
+        
+        <div class="text-center mb-4">
+            <div class="d-inline-flex align-items-center justify-content-center bg-white rounded-circle shadow-sm p-3 mb-2" style="width: 70px; height: 70px;">
+                <i class="bi bi-shield-lock-fill fs-1" style="color: #C86D51;"></i>
+            </div>
+            <h3 class="fw-bold text-dark">Akses Pentadbir (Admin)</h3>
+            <p class="text-muted fs-6">Sila masukkan kata laluan keselamatan untuk teruskan.</p>
+        </div>
+
+        <div class="card card-login p-4">
+            <!-- Mesej Flash Ralat/Info -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }} py-2 fs-6 mb-3 rounded-3" role="alert">
+                            <i class="bi bi-exclamation-triangle-fill me-1"></i> {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <form action="{{ url_for('login') }}" method="POST" autocomplete="off">
+                <div class="mb-4">
+                    <label class="form-label fw-bold">Kata Laluan Pentadbir</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-end-0"><i class="bi bi-key-fill text-secondary"></i></span>
+                        <input type="password" name="password" class="form-control border-start-0 fs-5" placeholder="••••••••" required autofocus>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-warm btn-lg w-100 fw-bold py-3 rounded-3 mb-3 shadow-sm">
+                    <i class="bi bi-box-arrow-in-right me-2"></i> Log Masuk Rahsia
+                </button>
+
+                <a href="{{ url_for('index') }}" class="btn btn-light w-100 fw-bold py-2 rounded-3 text-secondary">
+                    <i class="bi bi-arrow-left me-1"></i> Kembali ke Kaunter POS
+                </a>
+            </form>
+        </div>
+
+    </div>
+</body>
+</html>

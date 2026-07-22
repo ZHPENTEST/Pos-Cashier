@@ -1,0 +1,200 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container-fluid py-4 px-4">
+    <div class="row g-4">
+        
+        <!-- KOLUM KIRI: SENARAI MENU & CATEGORIES (8/12) -->
+        <div class="col-lg-8 col-md-7">
+            
+            <!-- HEADER & KATEGORI -->
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h4 class="fw-bold mb-0" style="color: var(--text-dark);">Menu Kafe</h4>
+                    <small class="text-muted">Pilih item untuk dimasukkan ke dalam bakul pesanan.</small>
+                </div>
+                <span class="badge badge-aesthetic">
+                    <i class="bi bi-cup-straw me-1"></i> {{ products|length }} Items
+                </span>
+            </div>
+
+            <!-- BUTTON FILTER KATEGORI -->
+            <div class="d-flex gap-2 overflow-auto mb-4 pb-2" style="white-space: nowrap;">
+                <button class="btn btn-outline-custom active btn-sm px-3 filter-btn" onclick="filterCategory('ALL')">
+                    Semua
+                </button>
+                {% for cat in categories %}
+                <button class="btn btn-outline-custom btn-sm px-3 filter-btn" onclick="filterCategory('{{ cat }}')">
+                    {{ cat }}
+                </button>
+                {% endfor %}
+            </div>
+
+            <!-- GRID PRODUK (GRID SYSTEM RESPONSIVE) -->
+            <div class="row row-cols-1 row-cols-sm-2 row-cols-md-2 row-cols-xl-3 g-3">
+                {% for product in products %}
+                <div class="col product-card-item" data-category="{{ product.category }}">
+                    <div class="card h-100 border-0 shadow-sm">
+                        <img src="{{ product.image_url }}" class="card-img-top" alt="{{ product.name }}" loading="lazy">
+                        <div class="card-body d-flex flex-column justify-content-between p-3">
+                            <div>
+                                <span class="badge badge-aesthetic mb-2">{{ product.category }}</span>
+                                <h6 class="fw-bold text-dark mb-1 text-truncate" title="{{ product.name }}">{{ product.name }}</h6>
+                                <p class="text-muted fs-7 mb-2">Stok: <span class="fw-semibold text-dark">{{ product.stock }}</span></p>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center mt-2">
+                                <span class="fw-bold fs-5" style="color: var(--accent-color);">RM {{ "%.2f"|format(product.price) }}</span>
+                                <button class="btn btn-primary btn-sm px-3" onclick="addToCart({{ product.id }})">
+                                    <i class="bi bi-plus-lg me-1"></i>Tambah
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% else %}
+                <div class="col-12 text-center py-5">
+                    <i class="bi bi-cup-hot display-3 text-muted"></i>
+                    <p class="mt-2 text-muted fw-semibold">Tiada menu tersedia.</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- KOLUM KANAN: BAKUL PESANAN / CART SIDEBAR (4/12) -->
+        <div class="col-lg-4 col-md-5">
+            <div class="cart-container p-3 sticky-top" style="top: 85px;">
+                <div id="cartSidebarContainer">
+                    {% include 'cart_sidebar.html' %}
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // FILTER KATEGORI MENU
+    function filterCategory(category) {
+        const items = document.querySelectorAll('.product-card-item');
+        items.forEach(item => {
+            if (category === 'ALL' || item.getAttribute('data-category') === category) {
+                item.style.display = 'block';
+            } else {
+                item.style.display = 'none';
+            }
+        });
+
+        // Tanda butang aktif
+        document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+        event.target.classList.add('active');
+    }
+
+    // TAMBAH KE BAKUL (AJAX)
+    function addToCart(productId) {
+        fetch('/cart/add', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ product_id: productId })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                document.getElementById('cartSidebarContainer').innerHTML = data.cart_html;
+            } else {
+                Swal.fire('Stok Terhad', data.message, 'warning');
+            }
+        });
+    }
+
+    // KEMASKINI KUANTITI ITEM
+    function updateCart(productId, action) {
+        fetch('/cart/update', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ product_id: productId, action: action })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                document.getElementById('cartSidebarContainer').innerHTML = data.cart_html;
+            }
+        });
+    }
+
+    // GUNA DISKAUN
+    function applyDiscount() {
+        const code = document.getElementById('discountCodeInput').value;
+        fetch('/cart/apply_discount', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ code: code })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                document.getElementById('cartSidebarContainer').innerHTML = data.cart_html;
+                Swal.fire('Berjaya!', data.message, 'success');
+            } else {
+                Swal.fire('Ralat', data.message, 'error');
+            }
+        });
+    }
+
+    // PROSES PEMBAYARAN TUNAI / NFC
+    function checkout(paymentMethod) {
+        const phone = document.getElementById('custPhoneInput')?.value || 'Tanpa Nombor';
+        const orderType = document.getElementById('orderTypeSelect')?.value || 'DINE_IN';
+
+        if (paymentMethod === 'TUNAI') {
+            Swal.fire({
+                title: 'Bayaran Tunai',
+                input: 'number',
+                inputLabel: 'Masukkan Jumlah Tunai Diterima (RM)',
+                showCancelButton: true,
+                confirmButtonText: 'Selesaikan Pembayaran',
+                confirmButtonColor: '#C86D51'
+            }).then((result) => {
+                if (result.isConfirmed && result.value) {
+                    submitCheckout('/checkout/cash', { customer_phone: phone, order_type: orderType, cash_received: result.value });
+                }
+            });
+        } else if (paymentMethod === 'NFC') {
+            Swal.fire({
+                title: 'Sentuh Kad Pelanggan',
+                text: 'Sila sentuhkan kad ke pembaca NFC...',
+                icon: 'info',
+                showCancelButton: true,
+                confirmButtonText: 'Simulasi Tap Kad',
+                confirmButtonColor: '#C86D51'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    submitCheckout('/checkout/nfc', { customer_phone: phone, order_type: orderType });
+                }
+            });
+        }
+    }
+
+    function submitCheckout(url, payload) {
+        fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Pembayaran Berjaya!',
+                    html: `No. Resit: <b>${data.order_id}</b><br>Baki Pulangan: <b>RM ${data.change ? data.change.toFixed(2) : '0.00'}</b>`,
+                    confirmButtonColor: '#C86D51'
+                }).then(() => location.reload());
+            } else {
+                Swal.fire('Ralat', data.message, 'error');
+            }
+        });
+    }
+</script>
+{% endblock %}

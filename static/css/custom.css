@@ -1,0 +1,153 @@
+/* ==========================================================================
+   STYLING RESPONSIF (MOBILE, IPAD & DESKTOP)
+   ========================================================================== */
+
+/* --- 1. SETTING AM (UNTUK SEMUA SKRIN) --- */
+body {
+    background-color: #FDFBF7;
+    color: #2C2623;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    -webkit-tap-highlight-color: transparent; /* Hilangkan petak biru bila tekan di mobile */
+}
+
+/* Kategori horizontal scroll bar */
+.category-scroll {
+    display: flex;
+    overflow-x: auto;
+    white-space: nowrap;
+    scrollbar-width: none; /* Firefox */
+    -ms-overflow-style: none; /* IE/Edge */
+}
+.category-scroll::-webkit-scrollbar {
+    display: none; /* Chrome / Safari */
+}
+
+/* --- 2. PAPARAN MOBILE / TELEFON BIMBIT (< 768px) --- */
+@media (max-width: 767.98px) {
+    /* Bekas produk dikunci ketinggian supaya tidak skrol seluruh web */
+    .product-grid-container {
+        max-height: calc(100vh - 200px);
+        overflow-y: auto;
+        padding-bottom: 90px; /* Ruang untuk floating cart button */
+    }
+
+    /* Kad produk lebih padat */
+    .product-card img {
+        height: 100px !important;
+    }
+
+    .product-card .card-body {
+        padding: 0.5rem !important;
+    }
+
+    /* Floating Cart Button di sudut bawah */
+    .floating-cart-btn {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        z-index: 1040;
+        box-shadow: 0 8px 25px rgba(200, 109, 81, 0.4);
+    }
+}
+
+/* --- 3. PAPARAN IPAD / TABLET (768px - 1024px) --- */
+@media (min-width: 768px) and (max-width: 1024px) {
+    .product-grid-container {
+        max-height: calc(100vh - 180px);
+        overflow-y: auto;
+    }
+
+    /* Susunan 3 lajur produk di Tablet */
+    .product-card img {
+        height: 120px !important;
+    }
+
+    /* Bakul pesanan melekat di sebelah kanan */
+    #cartContainer {
+        position: sticky;
+        top: 80px;
+        max-height: calc(100vh - 100px);
+        overflow-y: auto;
+    }
+}
+
+/* --- 4. PAPARAN DESKTOP / MONITOR LEBAR (> 1024px) --- */
+@media (min-width: 1025px) {
+    .product-grid-container {
+        max-height: calc(100vh - 170px);
+        overflow-y: auto;
+    }
+
+    .product-card img {
+        height: 130px !important;
+    }
+
+    #cartContainer {
+        position: sticky;
+        top: 80px;
+    }
+}
+/* ==========================================================================
+   ANIMASI UI/UX MODEN & DYNAMIC
+   ========================================================================== */
+
+/* 1. Kesan Tekan Kad Produk & Butang Kategori */
+.product-card, .category-btn, .btn {
+    transition: transform 0.15s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.15s ease !important;
+}
+
+.product-card:active, .category-btn:active {
+    transform: scale(0.95) !important; /* Efek ditekan */
+}
+
+@media (min-width: 1024px) {
+    .product-card:hover {
+        transform: translateY(-4px) !important;
+        box-shadow: 0 10px 20px rgba(0, 0, 0, 0.08) !important;
+    }
+}
+
+/* 2. Animasi Lencana Bakul (Cart Badge Bounce) */
+@keyframes badgeBounce {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.4); }
+    100% { transform: scale(1); }
+}
+
+.badge-bounce {
+    animation: badgeBounce 0.3s ease-in-out;
+}
+
+/* 3. Animasi Baris Item Baharu Masuk Bakul */
+@keyframes slideInFade {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.cart-item-row {
+    animation: slideInFade 0.25s ease-out forwards;
+}
+
+/* 4. Animasi KDS: Kad Pesanan Baharu Berkelip/Berdenyut */
+@keyframes newOrderGlow {
+    0% { box-shadow: 0 0 5px rgba(224, 122, 95, 0.4); }
+    50% { box-shadow: 0 0 20px rgba(224, 122, 95, 0.9); }
+    100% { box-shadow: 0 0 5px rgba(224, 122, 95, 0.4); }
+}
+
+.order-card.new-order {
+    animation: newOrderGlow 2s infinite ease-in-out;
+}
+
+/* 5. Animasi KDS: Kad Selesai Dimasak Meluncur Out */
+.order-card-dismiss {
+    transition: all 0.4s ease-out !important;
+    transform: translateX(-100%) !important;
+    opacity: 0 !important;
+}

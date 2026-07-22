@@ -1,0 +1,194 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container-fluid py-3">
+    <!-- HEADER -->
+    <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
+        <div>
+            <h3 class="fw-bold mb-0" style="color: #2C2623;">
+                <i class="bi bi-calendar-check-fill me-2" style="color: #C86D51;"></i>Pengurusan Tempahan Meja
+            </h3>
+            <small class="text-muted">Rekod tempahan pelanggan secara terus semasa panggilan telefon.</small>
+        </div>
+        <button class="btn btn-dark fw-bold rounded-3 px-3 py-2" data-bs-toggle="modal" data-bs-target="#addReservationModal">
+            <i class="bi bi-telephone-plus me-1"></i> + Tempahan Baharu
+        </button>
+    </div>
+
+    <!-- SENARAI TEMPAHAN -->
+    <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-3">Nama Pelanggan</th>
+                            <th>No. Telefon</th>
+                            <th>Pax (Orang)</th>
+                            <th>Tarikh & Masa</th>
+                            <th>No. Meja</th>
+                            <th>Catatan</th>
+                            <th>Status</th>
+                            <th class="text-end pe-3">Tindakan</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if reservations %}
+                            {% for res in reservations %}
+                            <tr>
+                                <td class="ps-3 fw-bold text-dark">{{ res.customer_name }}</td>
+                                <td>
+                                    <a href="https://wa.me/60{{ res.customer_phone }}" target="_blank" class="text-decoration-none text-success fw-semibold">
+                                        <i class="bi bi-whatsapp me-1"></i>+60{{ res.customer_phone }}
+                                    </a>
+                                </td>
+                                <td><span class="badge bg-secondary rounded-pill px-2 py-1">{{ res.pax }} Pax</span></td>
+                                <td class="fw-semibold text-primary">
+                                    <i class="bi bi-clock me-1"></i>{{ res.reservation_time.strftime('%d/%m/%Y - %I:%M %p') }}
+                                </td>
+                                <td><span class="badge bg-outline-dark border border-dark text-dark fw-bold">Meja {{ res.table_no or 'Mana-mana' }}</span></td>
+                                <td class="text-muted fs-7">{{ res.notes or '-' }}</td>
+                                <td>
+                                    {% if res.status == 'CONFIRMED' %}
+                                        <span class="badge bg-warning text-dark px-3 py-2 rounded-3"><i class="bi bi-hourglass-split me-1"></i>Ditempah</span>
+                                    {% elif res.status == 'SEATED' %}
+                                        <span class="badge bg-success px-3 py-2 rounded-3"><i class="bi bi-check-circle me-1"></i>Dah Duduk</span>
+                                    {% else %}
+                                        <span class="badge bg-danger px-3 py-2 rounded-3"><i class="bi bi-x-circle me-1"></i>Batal</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end pe-3">
+                                    {% if res.status == 'CONFIRMED' %}
+                                        <button class="btn btn-sm btn-success rounded-2 me-1" onclick="updateStatus({{ res.id }}, 'SEATED')" title="Tanda Hadir">
+                                            <i class="bi bi-person-check-fill"></i> Seated
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-danger rounded-2" onclick="updateStatus({{ res.id }}, 'CANCELLED')" title="Batal Tempahan">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    {% else %}
+                                        <span class="text-muted fs-7">Selesai</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="8" class="text-center py-5 text-muted">
+                                    <i class="bi bi-calendar-x display-4 opacity-50"></i>
+                                    <p class="mt-2 mb-0 fw-semibold">Tiada tempahan meja buat masa ini.</p>
+                                </td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL TAMBAH TEMPAHAN (CALL RECEIVER MODAL) -->
+<div class="modal fade" id="addReservationModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow rounded-4">
+            <div class="modal-header border-bottom-0 pb-0">
+                <h5 class="modal-header-title fw-bold" style="color: #2C2623;">
+                    <i class="bi bi-telephone-inbound-fill me-2 text-danger"></i>Rekod Tempahan Telefon
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body pt-3">
+                <form id="reservationForm">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold fs-7">Nama Pelanggan</label>
+                        <input type="text" name="customer_name" class="form-control" placeholder="Cth: Encik Hafiz" required autocomplete="off">
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-7 mb-3">
+                            <label class="form-label fw-bold fs-7">No. Telefon (WhatsApp)</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light">+60</span>
+                                <input type="tel" name="customer_phone" class="form-control" placeholder="123456789" required autocomplete="off">
+                            </div>
+                        </div>
+                        <div class="col-md-5 mb-3">
+                            <label class="form-label fw-bold fs-7">Jumlah Pax (Orang)</label>
+                            <input type="number" name="pax" class="form-control" value="2" min="1" max="50" required>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-7 mb-3">
+                            <label class="form-label fw-bold fs-7">Tarikh & Masa Tempahan</label>
+                            <input type="datetime-local" name="reservation_time" id="resDatetimeInput" class="form-control" required>
+                        </div>
+                        <div class="col-md-5 mb-3">
+                            <label class="form-label fw-bold fs-7">No. Meja (Pilihan)</label>
+                            <input type="text" name="table_no" class="form-control" placeholder="Cth: T-04">
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold fs-7">Catatan / Permintaan Khas</label>
+                        <textarea name="notes" class="form-control" rows="2" placeholder="Cth: Kerusi bayi, sambutan hari lahir..."></textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-success w-100 fw-bold py-2 rounded-3">
+                        <i class="bi bi-save me-1"></i> Simpan Tempahan
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Set tarikh laluan kepada masa sekarang pada modal
+    document.addEventListener('DOMContentLoaded', () => {
+        const now = new Date();
+        now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+        document.getElementById('resDatetimeInput').value = now.toISOString().slice(0, 16);
+    });
+
+    // Submit Form melalui AJAX
+    document.getElementById('reservationForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const formData = new FormData(this);
+        const data = Object.fromEntries(formData.entries());
+
+        fetch('/reservations', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        })
+        .then(res => res.json())
+        .then(resData => {
+            if (resData.success) {
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Tempahan Disimpan!',
+                    timer: 1200,
+                    showConfirmButton: false
+                }).then(() => location.reload());
+            } else {
+                Swal.fire('Ralat', resData.message, 'error');
+            }
+        });
+    });
+
+    // Kemaskini Status (Seated / Cancelled)
+    function updateStatus(id, newStatus) {
+        fetch(`/reservations/status/${id}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status: newStatus })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            }
+        });
+    }
+</script>
+{% endblock %}

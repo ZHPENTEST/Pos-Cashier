@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FPX Online Banking (Simulator POS)</title>
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <!-- Animate.css -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+    
+    <!-- SweetAlert2 & Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        :root {
+            --warm-bg: #FDFBF7;
+            --warm-card: #FFFFFF;
+            --warm-border: #EFECE6;
+            --warm-primary: #C86D51;
+            --warm-primary-hover: #B35B40;
+            --warm-text-dark: #2C2623;
+            --warm-success: #588157;
+            --warm-danger: #C94A29;
+        }
+
+        body {
+            background-color: var(--warm-bg) !important;
+            color: var(--warm-text-dark) !important;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            user-select: none;
+        }
+
+        .card-bank {
+            background-color: var(--warm-card);
+            border: 1px solid var(--warm-border);
+            box-shadow: 0 10px 25px rgba(44, 38, 35, 0.08);
+            border-radius: 20px;
+        }
+
+        .card-header-warm {
+            background-color: var(--warm-primary);
+            color: #FFFFFF;
+            border-top-left-radius: 20px !important;
+            border-top-right-radius: 20px !important;
+        }
+
+        .btn-approve-warm {
+            background-color: var(--warm-success);
+            border-color: var(--warm-success);
+            color: #FFFFFF;
+            transition: transform 0.1s ease;
+        }
+
+        .btn-approve-warm:hover, .btn-approve-warm:active {
+            background-color: #486a47;
+            border-color: #486a47;
+            color: #FFFFFF;
+            transform: scale(0.98);
+        }
+
+        .btn-reject-warm {
+            color: var(--warm-danger);
+            border-color: var(--warm-danger);
+        }
+
+        .btn-reject-warm:hover {
+            background-color: var(--warm-danger);
+            color: #FFFFFF;
+        }
+
+        .form-select-warm {
+            background-color: #FAFAFA;
+            border: 1px solid var(--warm-border);
+            color: var(--warm-text-dark);
+            border-radius: 12px;
+        }
+
+        .form-select-warm:focus {
+            border-color: var(--warm-primary);
+            box-shadow: 0 0 0 0.25rem rgba(200, 109, 81, 0.2);
+        }
+    </style>
+</head>
+<body class="d-flex align-items-center min-vh-100 py-4">
+    <div class="container" style="max-width: 480px;">
+        <div class="card card-bank border-0 animate__animated animate__fadeInUp">
+            
+            <!-- Header Simulator -->
+            <div class="card-header card-header-warm text-center py-3 fs-5 fw-bold">
+                <i class="bi bi-bank me-2"></i> FPX PAYMENT GATEWAY SIMULATOR
+            </div>
+            
+            <div class="card-body p-4 text-center">
+                <span class="badge mb-2 fs-6 px-3 py-2 rounded-pill" style="background-color: #EFECE6; color: #5C4B41;">
+                    MOD SIMULASI LOCAL
+                </span>
+                
+                <h5 class="text-muted mb-1 fs-6">Pesanan No: <span class="fw-bold text-dark">{{ trx.order_id }}</span></h5>
+                <h1 class="fw-bold display-5 my-3" style="color: var(--warm-primary);">
+                    RM {{ "%.2f"|format(trx.final_amount) }}
+                </h1>
+
+                <!-- Borang Proses Bayaran -->
+                <form id="payment-form" action="{{ url_for('process_fake_payment', order_id=trx.order_id) }}" method="POST">
+                    
+                    <div class="mb-4 text-start">
+                        <label class="form-label fw-bold fs-6">Pilih Bank Simulasi:</label>
+                        <select class="form-select form-select-lg form-select-warm fs-6">
+                            <option>Maybank2u (Simulasi)</option>
+                            <option>CIMB Clicks (Simulasi)</option>
+                            <option>Bank Islam (Simulasi)</option>
+                            <option>RHB Now (Simulasi)</option>
+                            <option>Hong Leong Connect (Simulasi)</option>
+                        </select>
+                    </div>
+
+                    <div class="alert py-2 fs-6 text-start mb-4 rounded-3" style="background-color: #F8ECE8; border: 1px solid #E8A87C; color: #5C4B41; font-size: 0.9rem;">
+                        <i class="bi bi-info-circle-fill me-1" style="color: var(--warm-primary);"></i> 
+                        Ini ialah portal ujian dalaman. Tiada sebarang wang sebenar ditolak.
+                    </div>
+
+                    <!-- Butang Tindakan -->
+                    <div class="d-grid gap-3">
+                        <button type="button" id="btn-approve" class="btn btn-approve-warm btn-lg py-3 fw-bold fs-5 rounded-3 shadow-sm">
+                            <i class="bi bi-check-circle-fill me-2"></i> Luluskan Bayaran
+                        </button>
+                        
+                        <button type="submit" name="action" value="reject" class="btn btn-reject-warm btn-lg py-2 fw-bold fs-6 rounded-3">
+                            <i class="bi bi-x-circle-fill me-2"></i> Batalkan / Gagal
+                        </button>
+                    </div>
+
+                </form>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('btn-approve').addEventListener('click', function() {
+            // Letupan Konfeti Kesan Pembayaran Berjaya
+            confetti({
+                particleCount: 120,
+                spread: 80,
+                origin: { y: 0.6 }
+            });
+
+            // Pop-up Alert Beranimasi Kejayaan Bayaran
+            Swal.fire({
+                title: 'PEMBAYARAN DITERIMA!',
+                text: 'Resit Rasmi: {{ trx.order_id }} (RM {{ "%.2f"|format(trx.final_amount) }})',
+                icon: 'success',
+                iconColor: '#588157',
+                showConfirmButton: true,
+                confirmButtonText: '<i class="bi bi-printer-fill me-2"></i> Selesai & Kembali ke POS',
+                confirmButtonColor: '#588157',
+                allowOutsideClick: false,
+                customClass: {
+                    popup: 'animate__animated animate__bounceIn rounded-4',
+                    title: 'fs-3 fw-bold',
+                    confirmButton: 'btn-lg fs-5 px-4 rounded-3'
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    // Cipta input tersembunyi untuk hantar action='approve'
+                    const form = document.getElementById('payment-form');
+                    const input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = 'action';
+                    input.value = 'approve';
+                    form.appendChild(input);
+                    form.submit();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
